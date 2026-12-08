@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adalah</title>
+<meta name="claude:search" content="Animasi di latar merah marun: tulisan I LOVE YOU merah bercahaya muncul satu per satu membentuk hati lalu terbang menghilang. Setelah itu sebuah amplop terbuka dan surat cinta keluar bersama karangan bunga dengan teks diketik pelan, lalu memudar dan balon berwarna berterbangan. Ketuk layar untuk mengulang.">
+<style>
+:root{color-scheme:dark;--bg:#4a0012}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+canvas{display:block}
+#amplop{position:fixed;left:50%;top:54%;width:min(78vw,320px);aspect-ratio:3/2;transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;transition:opacity 1s,transform 1s}
+#amplop.muncul{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#amplop.hilang{opacity:0;transition:opacity 2.5s}
+#amplop div{position:absolute;box-sizing:border-box}
+.back{inset:0;background:#d9b88a;border-radius:4px;z-index:1}
+#kertas{left:5%;width:90%;top:8%;height:88%;background:#fffaf0;color:#4a2a2a;padding:14px;border-radius:3px;z-index:2;transition:transform 1s ease;font-family:"Segoe Script","Bradley Hand",cursive;font-size:14px;line-height:1.55;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#isi{white-space:pre-wrap}
+.depan{inset:0;background:#ecd1a6;border-radius:4px;z-index:3;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%)}
+.tutup{left:0;top:0;width:100%;height:55%;background:#dcb98a;z-index:4;transform-origin:top;clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .8s ease}
+.segel{left:50%;top:44%;transform:translate(-50%,-50%);z-index:6;font-size:26px;color:#e0245e;transition:opacity .3s}
+#amplop.buka .tutup{transform:rotateX(180deg);z-index:1;transition:transform .8s ease,z-index 0s .4s}
+#amplop.buka .segel{opacity:0}
+#amplop.keluar #kertas{transform:translateY(-62%)}
+#amplop.atas #kertas{z-index:5}
+.bunga{position:absolute;bottom:-26%;width:44%;z-index:7;opacity:0;transform:translateY(20px) scale(.6);transform-origin:bottom center;transition:opacity .8s,transform .8s}
+.bunga.kanan{right:-10%}
+.bunga.kiri{left:-10%;scale:-1 1}
+#amplop.buka .bunga{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="amplop">
+  <div class="back"></div>
+  <div id="kertas"><div id="isi"></div></div>
+  <div class="depan"></div>
+  <div class="tutup"></div>
+  <div class="segel">&#10084;</div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="buket" viewBox="0 0 100 130">
+    <g stroke="#3b8f4a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M50 82V36M46 82L30 56M54 82L70 56"/></g>
+    <ellipse cx="38" cy="66" rx="9" ry="3.5" fill="#3b8f4a" transform="rotate(-35 38 66)"/>
+    <ellipse cx="62" cy="66" rx="9" ry="3.5" fill="#3b8f4a" transform="rotate(35 62 66)"/>
+    <g transform="translate(50 28)" fill="#ffb3c6"><circle cy="-10" r="9"/><circle cy="-10" r="9" transform="rotate(72)"/><circle cy="-10" r="9" transform="rotate(144)"/><circle cy="-10" r="9" transform="rotate(216)"/><circle cy="-10" r="9" transform="rotate(288)"/><circle r="5" fill="#ffd166"/></g>
+    <g transform="translate(29 50) scale(.85)" fill="#ff5c8a"><circle cy="-10" r="9"/><circle cy="-10" r="9" transform="rotate(72)"/><circle cy="-10" r="9" transform="rotate(144)"/><circle cy="-10" r="9" transform="rotate(216)"/><circle cy="-10" r="9" transform="rotate(288)"/><circle r="5" fill="#ffd166"/></g>
+    <g transform="translate(71 50) scale(.85)" fill="#ffe9a8"><circle cy="-10" r="9"/><circle cy="-10" r="9" transform="rotate(72)"/><circle cy="-10" r="9" transform="rotate(144)"/><circle cy="-10" r="9" transform="rotate(216)"/><circle cy="-10" r="9" transform="rotate(288)"/><circle r="5" fill="#e0245e"/></g>
+    <polygon points="26,76 74,76 53,127 47,127" fill="#f6e6d0"/>
+    <g fill="#e0245e"><path d="M50 92L36 84V100Z"/><path d="M50 92L64 84V100Z"/><circle cx="50" cy="92" r="4"/></g>
+  </symbol></defs></svg>
+  <svg class="bunga kanan" viewBox="0 0 100 130" aria-hidden="true"><use href="#buket"/></svg>
+  <svg class="bunga kiri" viewBox="0 0 100 130" aria-hidden="true"><use href="#buket"/></svg>
+</div>
+<script>
+const c=document.getElementById("c"),g=c.getContext("2d");
+const kata=["I LOVE YOU","love you","I love you","LOVE YOU"];
+let W,H,P=[],B=[],T=0;const TS=170;
+const SURAT="Untuk kamu,\n\nTerima kasih sudah hadir di hidupku. Kamu membuat hari-hariku lebih indah.\n\nI love you \u2764";
+let tampil=false,balon=false,BL=[],sesi=0;
+const WARNA=["#ff3b5c","#ff7aa2","#ffb3c6","#ff5a36","#ffd166","#c77dff"];
+function tunda(f,ms){const s=sesi;setTimeout(function(){if(s===sesi)f();},ms);}
+function buka(){
+  tampil=true;
+  const a=document.getElementById("amplop");
+  a.className="muncul";
+  tunda(function(){a.classList.add("buka");},1300);
+  tunda(function(){a.classList.add("keluar");},2300);
+  tunda(function(){a.classList.add("atas");ketik();},3500);
+}
+function ketik(){
+  const a=document.getElementById("amplop"),e=document.getElementById("isi");
+  e.textContent="";let i=0;
+  (function k(){
+    if(i<SURAT.length){e.textContent+=SURAT[i++];tunda(k,55);}
+    else{
+      tunda(function(){
+        a.classList.add("hilang");
+        tunda(function(){balon=true;},1500);
+      },1800);
+    }
+  })();
+}
+function ulang(){
+  sesi++;tampil=false;balon=false;BL=[];
+  document.getElementById("amplop").className="";
+  document.getElementById("isi").textContent="";
+  mulai();
+}
+function hati(t){
+  return {x:16*Math.pow(Math.sin(t),3),
+    y:-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))};
+}
+function mulai(){
+  W=c.width=innerWidth; H=c.height=innerHeight; T=0;
+  const s=Math.min(W,H)/34,cx=W/2,cy=H/2,u=Math.min(W,H)/400+0.6;
+  const N=80; P=[]; B=[];
+  for(let i=0;i<N;i++){
+    const q=Math.floor(i/2)/(N/2);
+    const t=(i%2)?Math.PI+q*Math.PI:Math.PI-q*Math.PI;
+    const h=hati(t), r=0.9+Math.random()*0.12;
+    P.push({x:cx+h.x*s*r, y:cy+h.y*s*r, t:kata[i%4],
+      f:(9+Math.random()*5)*u, a:0.6+Math.random()*0.4,
+      d:q*140+Math.random()*8, w:Math.random()*6});
+  }
+  for(let i=0;i<3;i++){
+    B.push({x:Math.random()*W,y:Math.random()*H,
+      t:Math.random()<0.5?"love you":"\u2764",
+      f:(6+Math.random()*5)*u,a:0.1+Math.random()*0.2,v:0.1+Math.random()*0.3});
+  }
+}
+function gambar(){
+  g.shadowBlur=0;g.globalAlpha=1;g.fillStyle="#4a0012";g.fillRect(0,0,W,H);
+  T++;if(T>TS+110&&!tampil)buka();
+  g.textAlign="center";g.textBaseline="middle";
+  const fb=Math.min(1,Math.max(0,(T-120)/60));
+  for(const b of B){
+    b.y-=b.v;if(b.y<-10)b.y=H+10;
+    g.font=b.f+"px sans-serif";
+    g.fillStyle="rgba(255,255,255,"+(b.a*fb)+")";g.fillText(b.t,b.x,b.y);
+  }
+  const amp=Math.min(1,Math.max(0,(T-150)/20))*0.035;
+  const k=1+amp*Math.sin(T*0.06),cx=W/2,cy=H/2;
+  g.shadowColor="#ffffff";g.shadowBlur=10;
+  for(const p of P){
+    const age=T-p.d; if(age<0) continue;
+    let fl=0; const ts=TS+p.w*3;
+    if(T>ts){
+      if(p.vx===undefined){p.vx=(p.x-cx)*0.008+(Math.random()-0.5)*2;p.vy=(p.y-cy)*0.008-(0.5+Math.random()*2.5);}
+      p.x+=p.vx;p.y+=p.vy;p.vy-=0.02;fl=Math.min(1,(T-ts)/60);
+    }
+    const m=Math.min(1,age/20), pop=1+(1-m)*0.7;
+    const px=cx+(p.x-cx)*k, py=cy+(p.y-cy)*k+Math.sin(T*0.04+p.w)*0.8*fb;
+    g.font=(p.f*pop)+"px sans-serif";
+    g.fillStyle="rgba(255,255,255,"+(p.a*m*(1-fl))+")";
+    g.fillText(p.t,px,py);
+  }
+  if(balon){
+    if(Math.random()<0.12&&BL.length<40){const r=14+Math.random()*14;BL.push({x:Math.random()*W,y:H+r*4,r:r,v:0.8+Math.random()*1.4,w:Math.random()*6,c:WARNA[Math.floor(Math.random()*WARNA.length)]});}
+    g.shadowBlur=0;
+    for(const b of BL){
+      b.y-=b.v;b.x+=Math.sin(T*0.03+b.w)*0.6;
+      g.strokeStyle="rgba(255,255,255,0.45)";g.lineWidth=1;
+      g.beginPath();g.moveTo(b.x,b.y+b.r*1.2);
+      g.quadraticCurveTo(b.x+Math.sin(T*0.05+b.w)*6,b.y+b.r*2.2,b.x,b.y+b.r*3.2);g.stroke();
+      g.fillStyle=b.c;
+      g.beginPath();g.ellipse(b.x,b.y,b.r*0.85,b.r,0,0,Math.PI*2);g.fill();
+      g.beginPath();g.moveTo(b.x,b.y+b.r);g.lineTo(b.x-4,b.y+b.r+6);g.lineTo(b.x+4,b.y+b.r+6);g.fill();
+      g.fillStyle="rgba(255,255,255,0.35)";
+      g.beginPath();g.ellipse(b.x-b.r*0.35,b.y-b.r*0.4,b.r*0.18,b.r*0.3,0.5,0,Math.PI*2);g.fill();
+    }
+    BL=BL.filter(b=>b.y>-b.r*4);
+  }
+  requestAnimationFrame(gambar);
+}
+mulai();gambar();
+addEventListener("resize",mulai);
+addEventListener("click",ulang);
+</script>
+</body>
+</html>
